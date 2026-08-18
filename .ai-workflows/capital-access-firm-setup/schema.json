@@ -1,0 +1,103 @@
+{
+  "$comment": "Template CRM schema seed for Capital Access Holdings — derived from IMB/High Street/IronLeaf overlap audit. Ready to apply to the firm's Rubi tenant once prod access is available. See SCHEMA.md for rationale.",
+  "firm": "capital-access-holdings",
+  "version": "v1-draft",
+  "statuses": [
+    {"key": "1_new_deal", "label": "1 - New Deal", "group": "Early Stage", "order": 1, "default": true},
+    {"key": "2_nda_ca_out", "label": "2 - NDA / CA Out", "group": "Active", "order": 2},
+    {"key": "3_reviewing_materials", "label": "3 - Reviewing Materials", "group": "Active", "order": 3},
+    {"key": "4_management_meeting", "label": "4 - Management Meeting", "group": "Active", "order": 4},
+    {"key": "5_ioi_submitted", "label": "5 - IOI Submitted", "group": "Active", "order": 5},
+    {"key": "6_loi_submitted", "label": "6 - LOI Submitted", "group": "Active", "order": 6},
+    {"key": "7_due_diligence", "label": "7 - Due Diligence", "group": "Active", "order": 7},
+    {"key": "8_negotiation_closing", "label": "8 - Negotiation / Closing", "group": "Active", "order": 8},
+    {"key": "on_hold", "label": "On Hold", "group": "On Hold", "order": 9},
+    {"key": "passed_dead", "label": "Passed / Dead", "group": "Passed/Dead", "order": 10},
+    {"key": "closed", "label": "Closed", "group": "Closed", "order": 11},
+    {"key": "current_investment", "label": "Current Investment", "group": "Portfolio", "order": 12},
+    {"key": "realized_investment", "label": "Realized Investment", "group": "Portfolio", "order": 13}
+  ],
+  "objects": {
+    "deal": {
+      "native": [
+        {"key": "name", "type": "string", "populate": "ai_seed_editable"},
+        {"key": "status", "type": "enum", "options_ref": "statuses", "default": "1_new_deal", "populate": "manual_or_agent_on_document_event"},
+        {"key": "description", "type": "text", "populate": "ai_from_company_summary_editable"},
+        {"key": "revenue", "type": "number", "unit": "usd", "populate": "ai_extracted_nd_if_unstated"},
+        {"key": "ebitda", "type": "number", "unit": "usd", "populate": "ai_extracted_nd_if_unstated"},
+        {"key": "intermediary_contacts", "type": "link_contacts", "populate": "system_find_or_create_by_email"},
+        {"key": "created_by", "type": "user", "populate": "system"},
+        {"key": "ioi_due_date", "type": "date", "populate": "manual_set_if_empty"},
+        {"key": "loi_due_date", "type": "date", "populate": "manual_set_if_empty"}
+      ],
+      "custom": [
+        {"key": "deal_type", "type": "enum", "options": ["Buyout", "Recap", "Divestiture", "Growth Financing", "Equity Raise"], "populate": "manual_ai_suggested", "autopopulate": false},
+        {"key": "process_type", "type": "enum", "options": ["Auction", "Broker", "Independent Sponsor", "Proprietary"], "default": null, "populate": "manual_ai_suggested", "autopopulate": false, "note": "deliberately no default — feeds sourcing-mix reporting"},
+        {"key": "platform_or_add_on", "type": "enum", "options": ["Platform", "Add-On"], "default": "Platform", "populate": "manual"},
+        {"key": "priority", "type": "enum", "options": ["High", "Medium", "Low"], "default": "Medium", "populate": "manual_only"},
+        {"key": "next_steps", "type": "string", "max_words": 10, "populate": "manual_only_agents_transcribe"},
+        {"key": "fund", "type": "enum", "options": ["Fund I"], "populate": "manual", "note": "placeholder options — set per firm; enum by design, not a reference"},
+        {"key": "deal_team", "type": "multi_user", "populate": "manual"},
+        {"key": "teaser_received_date", "type": "date", "populate": "system_set_if_empty_all_verdicts"},
+        {"key": "nda_date", "type": "date", "populate": "agent_set_if_empty"},
+        {"key": "cim_received_date", "type": "date", "populate": "agent_set_if_empty"},
+        {"key": "memo_date", "type": "date", "populate": "system_on_memo_generation"},
+        {"key": "ioi_submitted_date", "type": "date", "populate": "manual_set_if_empty"},
+        {"key": "ioi_bid", "type": "number", "unit": "usd", "populate": "manual"},
+        {"key": "loi_submitted_date", "type": "date", "populate": "manual_set_if_empty"},
+        {"key": "loi_bid", "type": "number", "unit": "usd", "populate": "manual"},
+        {"key": "passed_date", "type": "date", "populate": "system_on_stage_passed"},
+        {"key": "passed_reason", "type": "enum", "options": ["Too Small", "Valuation Expectations", "Not Target Industry", "Not Target Geography", "Not Target End Customers", "Margin/Capex Profile", "Unstable Cash Flow", "Management Not Ready", "Bid Rejected", "Lost to Another Buyer", "No Value-Creation Angle", "Other"], "populate": "manual"},
+        {"key": "passed_notes", "type": "text", "populate": "manual"}
+      ]
+    },
+    "company": {
+      "native": [
+        {"key": "legal_name", "type": "string", "populate": "ai_extracted_editable"},
+        {"key": "description", "type": "text", "populate": "ai_extracted_editable"},
+        {"key": "website", "type": "string", "populate": "enrichment_or_manual"}
+      ],
+      "custom": [
+        {"key": "company_type", "type": "enum", "options": ["Target", "Intermediary", "Lender", "Co-Investor", "Advisor", "Portfolio Company", "Other"], "default": "Target", "populate": "system_at_creation_by_intake_context"},
+        {"key": "sector", "type": "enum", "options": ["Business Services", "Consumer Discretionary", "Consumer Staples", "Energy", "Financials", "Healthcare", "Industrials", "Information Technology", "Materials", "Real Estate", "Telecommunications", "Utilities"], "populate": "ai_extracted_manual_override", "autopopulate": true},
+        {"key": "subsector", "type": "enum", "options": ["Aerospace & Defense", "Auto Components", "Building Products", "Business Support Services", "Chemicals", "Commercial Services & Supplies", "Construction & Engineering", "Consumer Services", "Cyber Security", "Distribution", "Diversified Financial Services", "Education Services", "Electrical Equipment", "Energy Equipment & Services", "Environmental Services", "Facilities Services", "Food & Beverage", "Government Services", "Healthcare Equipment & Supplies", "Healthcare IT", "Healthcare Providers & Services", "Household Products", "Human Capital / Staffing", "Industrial Machinery", "Insurance Services", "IT Services", "Logistics & Transportation", "Marketing Services", "Media & Entertainment", "Packaging", "Pharma Services", "Professional Services", "Restaurants", "Software", "Specialty Retail", "Specialty Manufacturing", "Telecom Services", "Testing / Inspection / Certification", "Textiles & Apparel", "Utilities Services"], "populate": "ai_extracted_manual_override", "autopopulate": true, "note": "curated starter list; extend per firm — controlled list so extraction maps instead of writing prose"},
+        {"key": "end_market", "type": "string", "populate": "ai_extracted"},
+        {"key": "employee_count", "type": "number", "populate": "ai_extracted_nd_if_unstated"},
+        {"key": "hq_city", "type": "string", "populate": "ai_or_manual"},
+        {"key": "hq_state", "type": "string", "populate": "ai_or_manual"},
+        {"key": "hq_country", "type": "string", "populate": "ai_or_manual"}
+      ]
+    },
+    "contact": {
+      "native": [
+        {"key": "first_name", "type": "string", "populate": "ai_or_manual"},
+        {"key": "last_name", "type": "string", "populate": "ai_or_manual"},
+        {"key": "email", "type": "string", "populate": "ai_or_manual", "note": "identity key — all matching/dedupe by email, never by name"},
+        {"key": "phone", "type": "string", "populate": "manual_or_enrichment"},
+        {"key": "role", "type": "string", "populate": "ai_or_manual"},
+        {"key": "linkedin", "type": "string", "populate": "enrichment_or_manual"},
+        {"key": "company", "type": "link_company", "populate": "system_at_creation"},
+        {"key": "covered_by", "type": "multi_user", "populate": "manual"},
+        {"key": "last_interacted_at", "type": "datetime", "populate": "system_from_activity", "read_only": true}
+      ],
+      "custom": [
+        {"key": "contact_type", "type": "enum", "options": ["Intermediary", "Target Management", "Internal", "Advisor", "Other"], "populate": "system_at_creation_by_intake_context"},
+        {"key": "tier", "type": "enum", "options": ["1", "2", "3"], "populate": "manual"},
+        {"key": "contact_cadence_days", "type": "enum", "options": ["30", "60", "90", "180", "365"], "populate": "manual"}
+      ]
+    }
+  },
+  "conventions": {
+    "nd_discipline": "unstated figures are ND — never estimated",
+    "date_stamps": "set-if-empty, written on every verdict including declines",
+    "next_steps_ceiling_words": 10,
+    "intermediary_matching": "by email, find-or-create, linked on every intake",
+    "one_field_one_meaning": "no field collisions or duplicate targets"
+  },
+  "pending": [
+    "verify against live prod (audit source is the 2026-07-30 documented pull; IronLeaf hydration may have landed since 2026-08-14)",
+    "reconcile population rules with local PATTERNS.md (unreachable from this session)",
+    "CAH-specific layer: fund names, ETA-buyer contact type, gov-contracting fields",
+    "apply to prod (blocked: no prod credentials in this cloud session)"
+  ]
+}
